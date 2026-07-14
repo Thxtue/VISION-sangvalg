@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbejdersangen · Vælg dine tre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#e0122b;
+    --red-deep:#8c0016;
+    --orange:#ff6a1f;
+    --amber:#ffb400;
+    --paper:#fff6ee;
+    --ink:#1a0505;
+    --dim:rgba(255,246,238,.62);
+    --line:rgba(255,246,238,.18);
+    --glass:rgba(26,5,5,.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:Barlow,system-ui,sans-serif;color:var(--paper);min-height:100vh;
+    background:
+      radial-gradient(120% 80% at 15% 0%, var(--amber) 0%, transparent 45%),
+      radial-gradient(120% 90% at 90% 12%, var(--orange) 0%, transparent 50%),
+      linear-gradient(170deg, var(--red) 0%, var(--red-deep) 55%, #4a0010 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    padding:0 16px 190px;
+  }
+  .wrap{max-width:840px;margin:0 auto}
+
+  /* ---------- HEADER ---------- */
+  header{padding:52px 0 8px;position:relative}
+  .flag{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--paper);
+        padding:6px 12px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+        letter-spacing:.18em;text-transform:uppercase;font-size:12px;transform:rotate(-1.5deg)}
+  .flag::before{content:"";width:9px;height:9px;background:var(--amber);border-radius:50%}
+  h1{font-family:Anton,sans-serif;font-size:clamp(52px,13vw,116px);line-height:.84;
+     text-transform:uppercase;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance}
+  h1 .out{-webkit-text-stroke:2px var(--paper);color:transparent}
+  .lede{margin-top:18px;font-size:17px;line-height:1.5;max-width:46ch;color:rgba(255,246,238,.9)}
+  .lede b{font-weight:700;border-bottom:3px solid var(--amber)}
+
+  /* ---------- SETLIST (sticky) ---------- */
+  .setlist{position:sticky;top:0;z-index:30;margin:26px -16px 0;padding:12px 16px 14px;
+           backdrop-filter:blur(14px);background:linear-gradient(var(--glass),rgba(26,5,5,.05));
+           border-bottom:1px solid var(--line)}
+  .setlist-inner{max-width:840px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .slot{border:1.5px dashed var(--line);padding:9px 11px;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:2px;transition:.2s}
+  .slot .rank{font-family:Anton,sans-serif;font-size:12px;letter-spacing:.1em;color:var(--dim)}
+  .slot .t{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;line-height:1.1;
+           text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .slot .a{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot.filled{border:1.5px solid var(--paper);background:var(--ink);transform:rotate(-.6deg)}
+  .slot.filled .rank{color:var(--amber)}
+
+  /* ---------- SONG LIST ---------- */
+  ul{list-style:none;margin-top:26px}
+  li.song{display:flex;align-items:center;gap:13px;padding:11px 0;border-bottom:1px solid var(--line);position:relative}
+  li.song.chosen{background:linear-gradient(90deg,rgba(255,246,238,.14),transparent 70%)}
+  .num{font-family:Anton,sans-serif;font-size:26px;width:46px;flex:0 0 auto;text-align:right;
+       color:rgba(255,246,238,.42);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  li.song.chosen .num{color:var(--amber)}
+  .art{position:relative;flex:0 0 auto;width:58px;height:58px;background:rgba(26,5,5,.35);overflow:hidden}
+  .art img{width:100%;height:100%;object-fit:cover;display:block}
+  /* afspil-knappen er ALTID synlig: gul knap nederst til højre på coveret */
+  .play{position:absolute;inset:0;border:0;background:rgba(26,5,5,.30);color:var(--paper);
+        cursor:pointer;display:grid;place-items:end;justify-items:end;padding:4px;transition:.15s;font-size:0}
+  .play::after{content:"▶";font-size:11px;line-height:1;background:var(--amber);color:var(--ink);
+        width:22px;height:22px;border-radius:50%;display:grid;place-items:center;padding-left:1px;
+        box-shadow:0 2px 8px rgba(26,5,5,.5);transition:.15s}
+  .art:hover .play{background:rgba(26,5,5,.55)}
+  .art:hover .play::after{transform:scale(1.15)}
+  .play[data-state="loading"]::after{content:"…";padding-left:0}
+  .play[data-state="playing"]{background:rgba(26,5,5,.7)}
+  .play[data-state="playing"]::after{content:"■";background:var(--paper);padding-left:0;
+        animation:pulse 1.4s ease-in-out infinite}
+  .play[data-state="none"]{cursor:not-allowed}
+  .play[data-state="none"]::after{content:"–";background:rgba(255,246,238,.35);color:var(--ink);padding-left:0}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,246,238,.6)}50%{box-shadow:0 0 0 6px rgba(255,246,238,0)}}
+  .hint{display:inline-flex;align-items:center;gap:7px;margin-top:16px;font-family:'Barlow Condensed',sans-serif;
+        font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:var(--ink);
+        background:var(--amber);padding:7px 12px}
+  .hint span{width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--amber);
+        display:grid;place-items:center;font-size:9px;padding-left:1px}
+
+  /* søgning */
+  .search{position:relative;margin-top:14px}
+  .search input{width:100%;background:rgba(26,5,5,.28);border:1.5px solid var(--line);color:var(--paper);
+        font-family:Barlow,sans-serif;font-size:16px;padding:13px 42px 13px 14px;outline:none}
+  .search input::placeholder{color:rgba(255,246,238,.55)}
+  .search input:focus{border-color:var(--amber);background:rgba(26,5,5,.42)}
+  .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;
+        color:var(--dim);font-size:20px;cursor:pointer;padding:6px 10px;line-height:1}
+  .clear:hover{color:var(--paper)}
+  li.song.hidden{display:none}
+  .empty{padding:34px 0;color:var(--dim);font-size:15px;display:none}
+  .art .bar-p{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--amber)}
+
+  .meta{flex:1 1 auto;min-width:0}
+  .title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;line-height:1.1;
+         text-transform:uppercase;letter-spacing:.01em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .artist{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+  .pick{flex:0 0 auto;border:1.5px solid var(--paper);background:transparent;color:var(--paper);
+        font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+        padding:9px 15px;font-size:14px;cursor:pointer;transition:.12s}
+  .pick:hover{background:var(--paper);color:var(--red-deep)}
+  .pick.on{background:var(--ink);border-color:var(--ink);color:var(--amber)}
+  .pick:disabled{opacity:.28;cursor:not-allowed;background:transparent;color:var(--paper);border-color:var(--paper)}
+
+  /* ---------- BOTTOM BAR ---------- */
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+       background:var(--ink);display:flex;gap:14px;align-items:center;justify-content:center}
+  .count{font-family:'Barlow Condensed',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:14px;color:var(--dim)}
+  .cta{font-family:Anton,sans-serif;text-transform:uppercase;letter-spacing:.04em;
+       background:var(--amber);color:var(--ink);border:0;padding:15px 30px;font-size:18px;cursor:pointer;transition:.12s}
+  .cta:hover:not(:disabled){background:var(--paper)}
+  .cta:disabled{background:rgba(255,246,238,.16);color:rgba(255,246,238,.4);cursor:not-allowed}
+
+  /* ---------- STEP 2: OM DIG ---------- */
+  .sheet{position:fixed;inset:0;z-index:50;background:linear-gradient(165deg,var(--orange),var(--red) 45%,var(--red-deep));
+         display:none;overflow-y:auto;padding:44px 16px 40px}
+  .sheet.open{display:block}
+  .sheet-inner{max-width:520px;margin:0 auto}
+  .sheet h2{font-family:Anton,sans-serif;font-size:clamp(34px,9vw,54px);line-height:.9;text-transform:uppercase}
+  .sheet p.sub{margin-top:14px;color:rgba(255,246,238,.9);line-height:1.5;font-size:16px}
+  .recap{margin:26px 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0}
+  .recap div{display:flex;gap:10px;align-items:baseline;padding:5px 0}
+  .recap .r{font-family:Anton,sans-serif;color:var(--amber);font-size:14px;width:34px;flex:0 0 auto}
+  .recap .s{font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;font-size:17px;line-height:1.15}
+  .field{margin-top:22px}
+  .field label{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:600;text-transform:uppercase;
+               letter-spacing:.14em;font-size:12px;color:rgba(255,246,238,.8);margin-bottom:6px}
+  .field input,.field select{width:100%;background:transparent;border:0;border-bottom:2px solid var(--paper);
+        color:var(--paper);font-family:Barlow,sans-serif;font-size:19px;padding:9px 2px;outline:none}
+  .field select option{color:var(--ink)}
+  .field input::placeholder{color:rgba(255,246,238,.45)}
+  .field input:focus,.field select:focus{border-color:var(--amber)}
+  .sheet .cta{width:100%;margin-top:32px;padding:18px}
+  .back{margin-top:16px;background:none;border:0;color:rgba(255,246,238,.75);text-decoration:underline;
+        font-size:14px;cursor:pointer;font-family:Barlow,sans-serif;width:100%}
+  .err{color:#ffd8d8;background:rgba(26,5,5,.4);padding:10px 12px;margin-top:14px;font-size:14px}
+
+  /* ---------- TAK ---------- */
+  .done{position:fixed;inset:0;z-index:60;display:none;place-items:center;text-align:center;padding:24px;
+        background:linear-gradient(165deg,var(--amber),var(--orange) 40%,var(--red) 100%);color:var(--ink)}
+  .done.open{display:grid}
+  .done h2{font-family:Anton,sans-serif;font-size:clamp(44px,14vw,96px);line-height:.85;text-transform:uppercase}
+  .done p{margin-top:16px;font-size:17px;max-width:34ch}
+
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  @media (max-width:520px){
+    .num{width:34px;font-size:21px}
+    .art{width:52px;height:52px}
+    .title{font-size:17px}
+    .pick{padding:8px 11px;font-size:13px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<script>
+/* ============================================================
+   KONFIGURATION — udfyld disse fire ting (se SÅDAN-GØR-DU.md)
+   ============================================================ */
+const FORM_ID = "1FAIpQLSfUqGvPpoETAjnOMDjnXV2j6Wfu6Gz0G0mlu5S9z4pr2NdA1A";   // fra .../forms/d/e/DETTE_ID/viewform
+
+const ENTRY = {
+  first:    "entry.1721255279",   // Nr. 1
+  second:   "entry.1392348073",   // Nr. 2
+  third:    "entry.1537231974",   // Nr. 3
+  zip:      "entry.981061902",    // Postnummer
+  birth:    "entry.1668339187",   // Fødselsår
+  gender:   "entry.1299427506"    // Køn
+};
+
+/* ============================================================
+   50 SANGE — PLACEHOLDERS. Ret frit i titel/kunstner.
+   Cover og lydklip hentes automatisk ud fra disse to felter.
+   ============================================================ */
+const SONGS = [
+  { title: "Internationale",                    artist: "Arbejdersangbogen" },
+  { title: "Når jeg ser et rødt flag smælde",   artist: "Oskar Hansen" },
+  { title: "Danmark for folket",                artist: "Oskar Hansen" },
+  { title: "Solidaritetssangen",                artist: "Bertolt Brecht / Hanns Eisler" },
+  { title: "Enhedsfrontsangen",                 artist: "Bertolt Brecht / Hanns Eisler" },
+  { title: "Bella Ciao",                        artist: "Traditionel" },
+  { title: "Snart dages det, brødre",           artist: "Arbejdersangbogen" },
+  { title: "Socialistisk March",                artist: "Arbejdersangbogen" },
+  { title: "Frihedssangen",                     artist: "Mogens Dam" },
+  { title: "Kammerater",                        artist: "Arbejdersangbogen" },
+  { title: "Vi bygger landet",                  artist: "Arbejdersangbogen" },
+  { title: "Arbejdsmand",                       artist: "Placeholder" },
+  { title: "Sangen om arbejdet",                artist: "Placeholder" },
+  { title: "Ta' hva' du får",                   artist: "Røde Mor" },
+  { title: "Hurra for de blå",                  artist: "Røde Mor" },
+  { title: "Danmarks frihedssang",              artist: "Placeholder" },
+  { title: "Romeo",                             artist: "Sebastian" },
+  { title: "Om lidt",                           artist: "Kim Larsen" },
+  { title: "Papirsklip",                        artist: "Kim Larsen" },
+  { title: "Blaffersangen",                     artist: "Kim Larsen" },
+  { title: "Kvinde min",                        artist: "Kim Larsen" },
+  { title: "Svantes lykkelige dag",             artist: "Povl Dissing & Benny Andersen" },
+  { title: "Barndommens gade",                  artist: "Anne Linnet" },
+  { title: "Smuk og dejlig",                    artist: "Shit & Chanel" },
+  { title: "Costa del Sol",                     artist: "C.V. Jørgensen" },
+  { title: "Bellevue",                          artist: "C.V. Jørgensen" },
+  { title: "Der er noget galt i Danmark",       artist: "John Mogensen" },
+  { title: "Fut i fejemøget",                   artist: "John Mogensen" },
+  { title: "Itsi Bitsi",                        artist: "Steppeulvene" },
+  { title: "Danmark",                           artist: "Shu-bi-dua" },
+  { title: "Rimeligt godt fed",                 artist: "Shu-bi-dua" },
+  { title: "Bag duggede ruder",                 artist: "TV-2" },
+  { title: "Rytmen af regn",                    artist: "TV-2" },
+  { title: "Danser i måneskin",                 artist: "Gnags" },
+  { title: "Når jeg bliver gammel",             artist: "Gnags" },
+  { title: "Stupid Man",                        artist: "Thomas Helmig" },
+  { title: "Den jeg elsker, elsker jeg",        artist: "Sys Bjerre m.fl." },
+  { title: "Hvor længe vil du ydmyge dig?",     artist: "Danser med Drenge" },
+  { title: "Kærlighed ved første blik",         artist: "Sanne Salomonsen" },
+  { title: "Uden forsvar",                      artist: "Marie Key" },
+  { title: "Den bedste tid",                    artist: "One Two" },
+  { title: "Jeg elsker kun dig",                artist: "Bamses Venner" },
+  { title: "Vil du noget?",                     artist: "Guldimund & Saveus" },
+  { title: "Natsværmer",                        artist: "Lars H.U.G." },
+  { title: "Blå himmel",                        artist: "Kesi" },
+  { title: "Jonathan",                          artist: "Back To Back" },
+  { title: "Jeg ved det godt",                  artist: "Rungsted & Kreutzfeldt" },
+  { title: "Comforting Sounds",                 artist: "Mew" },
+  { title: "What A Life",                       artist: "Scarlet Pleasure" },
+  { title: "Played-A-Live",                     artist: "Safri Duo" }
+];
+</script>
+
+<div class="wrap">
+  <header>
+    <span class="flag">Anonym afstemning</span>
+    <h1>Vælg dine<br><span class="out">tre</span> sange</h1>
+    <p class="lede">50 sange. Dine tre valg lander i sætlisten øverst — du kan skifte mening indtil du sender.</p>
+    <div class="hint"><span>▶</span> Tryk på et album og hør 30 sekunder</div>
+  </header>
+
+  <div class="setlist">
+    <div class="setlist-inner" id="setlist"></div>
+  </div>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="Søg efter sang eller kunstner…" autocomplete="off" aria-label="Søg i sangene">
+    <button class="clear" id="clear" aria-label="Ryd søgning" hidden>×</button>
+  </div>
+
+  <ul id="list"></ul>
+  <p class="empty" id="empty">Ingen sange matcher søgningen.</p>
+</div>
+
+<div class="bar">
+  <span class="count" id="count">0 af 3 valgt</span>
+  <button class="cta" id="next" disabled>Videre</button>
+</div>
+
+<!-- Trin 2 -->
+<div class="sheet" id="sheet">
+  <div class="sheet-inner">
+    <h2>Fortæl<br>lidt om<br>dig selv</h2>
+    <p class="sub">Så kan vi se, hvordan musiksmagen fordeler sig — på tværs af alder, køn og landsdel. Det kobles ikke til dit navn.</p>
+
+    <div class="recap" id="recap"></div>
+
+    <div class="field">
+      <label for="zip">Postnummer</label>
+      <input id="zip" type="text" inputmode="numeric" maxlength="4" placeholder="fx 2200">
+    </div>
+    <div class="field">
+      <label for="birth">Fødselsår</label>
+      <input id="birth" type="text" inputmode="numeric" maxlength="4" placeholder="fx 1998">
+    </div>
+    <div class="field">
+      <label for="gender">Køn</label>
+      <select id="gender">
+        <option value="">Vælg</option>
+        <option>Kvinde</option>
+        <option>Mand</option>
+        <option>Andet</option>
+        <option>Vil ikke oplyse</option>
+      </select>
+    </div>
+
+    <button class="cta" id="send">Send stemme</button>
+    <button class="back" id="back">Tilbage til sangene</button>
+  </div>
+</div>
+
+<div class="done" id="done">
+  <div>
+    <h2>Tak.<br>Din stemme<br>tæller med.</h2>
+    <p>Tre sange sendt anonymt. Du kan lukke siden nu.</p>
+  </div>
+</div>
+
+<script>
+const state = { picks: [] };
+const audio = new Audio();
+let playing = null, raf = null;
+
+const listEl  = document.getElementById('list');
+const setEl   = document.getElementById('setlist');
+const nextEl  = document.getElementById('next');
+const cntEl   = document.getElementById('count');
+const sheetEl = document.getElementById('sheet');
+const doneEl  = document.getElementById('done');
+
+/* ---------- render sangliste ---------- */
+SONGS.forEach((s, i) => {
+  const li = document.createElement('li');
+  li.className = 'song';
+  li.id = 'song-' + i;
+  li.innerHTML = `
+    <span class="num">${String(i + 1).padStart(2, '0')}</span>
+    <div class="art" id="art-${i}">
+      <button class="play" data-i="${i}" data-state="idle" aria-label="Afspil 30 sekunders klip af ${s.title}"></button>
+      <span class="bar-p"></span>
+    </div>
+    <div class="meta">
+      <div class="title">${s.title}</div>
+      <div class="artist">${s.artist}</div>
+    </div>
+    <button class="pick" data-i="${i}">Vælg</button>`;
+  listEl.appendChild(li);
+});
+
+function draw(){
+  setEl.innerHTML = [0,1,2].map(n => {
+    const p = state.picks[n], s = p !== undefined ? SONGS[p] : null;
+    return `<div class="slot ${s ? 'filled' : ''}">
+      <span class="rank">NR. ${n+1}</span>
+      ${s ? `<span class="t">${s.title}</span><span class="a">${s.artist}</span>`
+          : `<span class="a">— tom —</span>`}
+    </div>`;
+  }).join('');
+  cntEl.textContent = `${state.picks.length} af 3 valgt`;
+  nextEl.disabled = state.picks.length !== 3;
+  document.querySelectorAll('.pick').forEach(b => {
+    const i = +b.dataset.i, on = state.picks.includes(i);
+    b.classList.toggle('on', on);
+    b.textContent = on ? 'Nr. ' + (state.picks.indexOf(i) + 1) : 'Vælg';
+    b.disabled = !on && state.picks.length >= 3;
+    document.getElementById('song-' + i).classList.toggle('chosen', on);
+  });
+}
+draw();
+
+listEl.addEventListener('click', e => {
+  const pick = e.target.closest('.pick');
+  if (pick){
+    const i = +pick.dataset.i, at = state.picks.indexOf(i);
+    if (at > -1) state.picks.splice(at, 1);
+    else if (state.picks.length < 3) state.picks.push(i);
+    draw();
+    return;
+  }
+  const play = e.target.closest('.play');
+  if (play) toggle(+play.dataset.i, play);
+});
+
+/* ---------- søgning ---------- */
+const qEl = document.getElementById('q');
+const clearEl = document.getElementById('clear');
+const emptyEl = document.getElementById('empty');
+
+function filter(){
+  const q = qEl.value.trim().toLowerCase();
+  clearEl.hidden = !q;
+  let shown = 0;
+  SONGS.forEach((s, i) => {
+    const hit = !q || (s.title + ' ' + s.artist).toLowerCase().includes(q);
+    document.getElementById('song-' + i).classList.toggle('hidden', !hit);
+    if (hit) shown++;
+  });
+  emptyEl.style.display = shown ? 'none' : 'block';
+}
+qEl.addEventListener('input', filter);
+clearEl.addEventListener('click', () => { qEl.value = ''; filter(); qEl.focus(); });
+
+/* ---------- cover + klip: iTunes → Deezer → genereret cover ----------
+   Ingen af dem kræver nøgle eller login. Findes sangen ingen af stederne,
+   tegner vi et cover ud fra titlen, så listen aldrig ser halvfærdig ud.
+------------------------------------------------------------------- */
+const cache = {};
+
+async function itunes(term, country){
+  try{
+    const url = 'https://itunes.apple.com/search?entity=song&limit=1' +
+                (country ? '&country=' + country : '') + '&term=' + encodeURIComponent(term);
+    const d = await (await fetch(url)).json();
+    const h = d.results?.[0];
+    if (!h) return null;
+    return { preview: h.previewUrl || null,
+             art: h.artworkUrl100 ? h.artworkUrl100.replace('100x100','400x400') : null };
+  } catch { return null; }
+}
+
+/* Deezer svarer ikke på almindelig fetch (ingen CORS), så vi bruger JSONP */
+function deezer(term){
+  return new Promise(resolve => {
+    const cb = 'dz' + Math.random().toString(36).slice(2);
+    const sc = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); resolve(null); }, 4000);
+    function cleanup(){ clearTimeout(timer); delete window[cb]; sc.remove(); }
+    window[cb] = data => {
+      const h = data?.data?.[0];
+      cleanup();
+      resolve(h ? { preview: h.preview || null,
+                    art: h.album?.cover_big || h.album?.cover_medium || null } : null);
+    };
+    sc.onerror = () => { cleanup(); resolve(null); };
+    sc.src = 'https://api.deezer.com/search?limit=1&output=jsonp&callback=' + cb +
+             '&q=' + encodeURIComponent(term);
+    document.body.appendChild(sc);
+  });
+}
+
+/* Genereret cover: farve udledt af titlen, så hver sang får sit eget udtryk */
+function drawCover(i){
+  const s = SONGS[i];
+  let h = 0;
+  for (const c of (s.title + s.artist)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const c1 = `hsl(${20 + (h % 35)} 92% 55%)`;
+  const c2 = `hsl(${348 + (h % 12) - 6} 78% 34%)`;
+  const initials = s.title.split(/\s+/).slice(0,2).map(w => w[0] || '').join('').toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <rect width="100" height="100" fill="url(#g)"/>
+    <rect x="0" y="${62 + (h % 14)}" width="100" height="3" fill="#1a0505" opacity=".55"/>
+    <text x="50" y="52" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="44"
+          fill="#fff6ee" opacity=".92">${initials || '♪'}</text>
+    <text x="50" y="88" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-size="9"
+          letter-spacing="1.5" fill="#1a0505" opacity=".75">NR ${String(i+1).padStart(2,'0')}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+async function lookup(i){
+  if (cache[i]) return cache[i];
+  const s = SONGS[i];
+  const full = s.artist + ' ' + s.title;
+
+  let r = await itunes(full, 'DK');                       // 1) iTunes DK
+  if (!r || !r.art) r = await itunes(full, null) || r;    // 2) iTunes uden land
+  if (!r || !r.art) r = await deezer(full) || r;          // 3) Deezer
+  if (!r || !r.art) r = await deezer(s.title) || r;       // 4) Deezer, kun titel
+
+  cache[i] = {
+    preview: r?.preview || null,
+    art: r?.art || drawCover(i),                          // 5) tegn den selv
+    generated: !r?.art
+  };
+  return cache[i];
+}
+
+/* covers hentes stille ind, så vi ikke fyrer 50 kald af på én gang */
+(async () => {
+  for (let i = 0; i < SONGS.length; i++){
+    const d = await lookup(i);
+    const img = new Image();
+    img.src = d.art; img.alt = '';
+    document.getElementById('art-' + i).prepend(img);
+    await new Promise(r => setTimeout(r, 80));
+  }
+})();
+
+async function toggle(i, btn){
+  if (playing === i){ stop(); return; }
+  stop();
+  btn.dataset.state = 'loading'; btn.textContent = '…';
+  const { preview } = await lookup(i);
+  if (!preview){ btn.dataset.state = 'none'; btn.textContent = '–'; btn.title = 'Intet klip fundet'; return; }
+  audio.src = preview;
+  audio.play().catch(() => {});
+  playing = i;
+  btn.dataset.state = 'playing'; btn.textContent = '■';
+  const bar = document.querySelector('#art-' + i + ' .bar-p');
+  const step = () => {
+    if (playing !== i) return;
+    bar.style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
+    raf = requestAnimationFrame(step);
+  };
+  step();
+}
+function stop(){
+  audio.pause();
+  cancelAnimationFrame(raf);
+  document.querySelectorAll('.play').forEach(b => {
+    if (b.dataset.state === 'playing' || b.dataset.state === 'loading'){
+      b.dataset.state = 'idle'; b.textContent = '▶';
+      b.parentElement.querySelector('.bar-p').style.width = '0';
+    }
+  });
+  playing = null;
+}
+audio.addEventListener('ended', stop);
+
+/* ---------- trin 2 ---------- */
+nextEl.addEventListener('click', () => {
+  if (state.picks.length !== 3) return;
+  stop();
+  document.getElementById('recap').innerHTML = state.picks.map((p, n) =>
+    `<div><span class="r">NR.${n+1}</span><span class="s">${SONGS[p].title} <span style="opacity:.6;font-weight:500">· ${SONGS[p].artist}</span></span></div>`
+  ).join('');
+  sheetEl.classList.add('open');
+  window.scrollTo(0, 0);
+});
+document.getElementById('back').addEventListener('click', () => sheetEl.classList.remove('open'));
+
+/* ---------- send ---------- */
+document.getElementById('send').addEventListener('click', async () => {
+  const zip = document.getElementById('zip').value.trim();
+  const birth = document.getElementById('birth').value.trim();
+  const gender = document.getElementById('gender').value;
+  const oldErr = document.querySelector('.err'); if (oldErr) oldErr.remove();
+
+  const fail = m => {
+    const e = document.createElement('div');
+    e.className = 'err'; e.textContent = m;
+    document.getElementById('send').before(e);
+  };
+  if (!/^\d{4}$/.test(zip))                          return fail('Postnummeret skal være fire cifre.');
+  if (!/^\d{4}$/.test(birth) || +birth < 1910 || +birth > 2016)
+                                                     return fail('Skriv et fødselsår med fire cifre, fx 1998.');
+  if (!gender)                                       return fail('Vælg dit køn i menuen.');
+
+  const btn = document.getElementById('send');
+  btn.disabled = true; btn.textContent = 'Sender…';
+
+  const label = i => SONGS[i].artist + ' – ' + SONGS[i].title;
+  // urlencoded — det er formatet Google Forms rent faktisk læser.
+  const fd = new URLSearchParams();
+  fd.append(ENTRY.first,  label(state.picks[0]));
+  fd.append(ENTRY.second, label(state.picks[1]));
+  fd.append(ENTRY.third,  label(state.picks[2]));
+  fd.append(ENTRY.zip,    zip);
+  fd.append(ENTRY.birth,  birth);
+  fd.append(ENTRY.gender, gender);
+
+  try{
+    await fetch(`https://docs.google.com/forms/d/e/${FORM_ID}/formResponse`,
+                { method:'POST', mode:'no-cors',
+                  headers:{ 'Content-Type':'application/x-www-form-urlencoded' },
+                  body: fd.toString() });
+    sheetEl.classList.remove('open');
+    doneEl.classList.add('open');
+  } catch {
+    btn.disabled = false; btn.textContent = 'Send stemme';
+    fail('Stemmen kunne ikke sendes. Tjek nettet og prøv igen.');
+  }
+});
+</script>
+</body>
+</html>
